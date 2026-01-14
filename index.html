@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Work Mining</title>
+
+<style>
+:root{
+  --bg:#0f172a;
+  --card:#111827;
+  --primary:#22c55e;
+  --secondary:#38bdf8;
+  --text:#e5e7eb;
+  --danger:#ef4444;
+}
+
+body{
+  margin:0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background:linear-gradient(135deg,#020617,#020617,#020617);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.app{
+  width:100%;
+  max-width:420px;
+  padding:20px;
+}
+
+.card{
+  background:rgba(17,24,39,0.95);
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 0 30px rgba(0,0,0,.6);
+}
+
+h1{
+  text-align:center;
+  margin-bottom:10px;
+  color:var(--secondary);
+}
+
+input, select{
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  border-radius:12px;
+  border:none;
+  outline:none;
+  background:#020617;
+  color:white;
+  font-size:16px;
+}
+
+.buttons{
+  display:flex;
+  gap:10px;
+  margin-top:10px;
+}
+
+button{
+  flex:1;
+  padding:14px;
+  border:none;
+  border-radius:14px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.start{background:var(--primary);color:#022c22;}
+.stop{background:var(--danger);color:white;}
+.reset{background:#334155;color:white;}
+
+.stats{
+  margin-top:15px;
+  display:grid;
+  gap:10px;
+}
+
+.stat{
+  background:#020617;
+  padding:12px;
+  border-radius:12px;
+  display:flex;
+  justify-content:space-between;
+}
+
+.money{
+  font-size:28px;
+  text-align:center;
+  margin:15px 0;
+  color:var(--primary);
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <div class="card">
+    <h1>💸 Work Mining</h1>
+
+    <label>الأجرة بالساعة</label>
+    <input type="number" id="rate" placeholder="مثال: 5">
+
+    <label>العملة</label>
+    <select id="currency">
+      <option value="€">€ Euro</option>
+      <option value="$">$ Dollar</option>
+      <option value="DH">DH Dirham</option>
+    </select>
+
+    <div class="money" id="money">0.0000</div>
+
+    <div class="buttons">
+      <button class="start" onclick="start()">▶ تشغيل</button>
+      <button class="stop" onclick="stop()">⏸ إيقاف</button>
+    </div>
+
+    <button class="reset" onclick="reset()">🔁 تصفير</button>
+
+    <div class="stats">
+      <div class="stat">
+        <span>⏱ الوقت</span>
+        <span id="time">00:00:00</span>
+      </div>
+      <div class="stat">
+        <span>⚙ الحالة</span>
+        <span id="status">متوقف</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let interval;
+let running=false;
+
+let data={
+  rate:0,
+  currency:"€",
+  money:0,
+  seconds:0,
+  last:null
+};
+
+if(localStorage.workMining){
+  data=JSON.parse(localStorage.workMining);
+}
+
+const rateInput=document.getElementById("rate");
+const currencyInput=document.getElementById("currency");
+
+rateInput.value=data.rate;
+currencyInput.value=data.currency;
+
+function save(){
+  localStorage.workMining=JSON.stringify(data);
+}
+
+function formatTime(sec){
+  let h=Math.floor(sec/3600);
+  let m=Math.floor((sec%3600)/60);
+  let s=sec%60;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+
+function updateUI(){
+  document.getElementById("money").innerText=
+    data.money.toFixed(4)+" "+data.currency;
+  document.getElementById("time").innerText=formatTime(data.seconds);
+}
+
+function tick(){
+  data.seconds++;
+  data.money += data.rate/3600;
+  updateUI();
+  save();
+}
+
+function start(){
+  if(running) return;
+  data.rate=parseFloat(rateInput.value)||0;
+  data.currency=currencyInput.value;
+  running=true;
+  document.getElementById("status").innerText="يعمل";
+  interval=setInterval(tick,1000);
+  save();
+}
+
+function stop(){
+  running=false;
+  clearInterval(interval);
+  document.getElementById("status").innerText="متوقف";
+  save();
+}
+
+function reset(){
+  stop();
+  if(confirm("تصفيــر العداد؟")){
+    data.money=0;
+    data.seconds=0;
+    save();
+    updateUI();
+  }
+}
+
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden && running){
+    updateUI();
+  }
+});
+
+updateUI();
+</script>
+</body>
+</html>
